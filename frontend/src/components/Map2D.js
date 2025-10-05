@@ -284,61 +284,27 @@ const Map2D = ({ onLocationSelect, selectedLocation, simulationResults }) => {
   };
 
   useEffect(() => {
-    if (selectedLocation && map.current && map.current.getSource) {
-      // Update marker position if location was set externally
-      if (marker.current) {
-        marker.current.setLngLat([selectedLocation.lng, selectedLocation.lat]);
-      } else {
-        marker.current = new mapboxgl.Marker({
-          color: '#00d4ff',
-          scale: 1.2
-        })
-          .setLngLat([selectedLocation.lng, selectedLocation.lat])
-          .addTo(map.current);
-      }
-
-      // Add impact radius if simulation results exist
-      if (simulationResults) {
-        const radius = simulationResults.results.damage_radius_km * 1000; // Convert to meters
+    if (selectedLocation) {
+      // Convert lat/lng to screen coordinates
+      const canvas = canvasRef.current;
+      if (canvas) {
+        const x = ((selectedLocation.lng + 180) / 360) * canvas.width;
+        const y = ((90 - selectedLocation.lat) / 180) * canvas.height;
         
-        if (map.current.getSource('impact-radius')) {
-          map.current.removeLayer('impact-radius');
-          map.current.removeSource('impact-radius');
-        }
-
-        map.current.addSource('impact-radius', {
-          type: 'geojson',
-          data: {
-            type: 'Feature',
-            geometry: {
-              type: 'Point',
-              coordinates: [selectedLocation.lng, selectedLocation.lat]
-            }
-          }
-        });
-
-        map.current.addLayer({
-          id: 'impact-radius',
-          type: 'circle',
-          source: 'impact-radius',
-          paint: {
-            'circle-radius': {
-              stops: [
-                [0, 0],
-                [20, radius / 100]
-              ],
-              base: 2
-            },
-            'circle-color': '#ff0080',
-            'circle-opacity': 0.3,
-            'circle-stroke-color': '#ff0080',
-            'circle-stroke-width': 2,
-            'circle-stroke-opacity': 0.8
-          }
-        });
+        setSelectedMarker({ x, y });
+        setLng(selectedLocation.lng);
+        setLat(selectedLocation.lat);
+        
+        drawWorldMap();
       }
     }
-  }, [selectedLocation, simulationResults]);
+  }, [selectedLocation]);
+
+  useEffect(() => {
+    if (simulationResults) {
+      drawWorldMap(); // Redraw to show impact radius
+    }
+  }, [simulationResults]);
 
   return (
     <div className="relative w-full h-full">
