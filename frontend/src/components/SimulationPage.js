@@ -367,7 +367,7 @@ const SimulationPage = () => {
           >
             <Card className="hover-card h-full">
               <CardHeader>
-                <div className="flex justify-between items-center">
+                <div className="flex justify-between items-center mb-4">
                   <CardTitle className="gaming-title text-xl flex items-center">
                     <Globe className="mr-2 h-5 w-5 text-blue-400" />
                     Impact Location
@@ -390,6 +390,37 @@ const SimulationPage = () => {
                       </TabsTrigger>
                     </TabsList>
                   </Tabs>
+                </div>
+                
+                {/* Location Search - Above the map */}
+                <div className="space-y-2 mb-4">
+                  <Label className="text-white">Search Location</Label>
+                  <div className="flex space-x-2">
+                    <Input
+                      placeholder="Enter city name or coordinates (lat, lng)..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleSearch(searchQuery)}
+                      data-testid="location-search-input"
+                      className="bg-white/10 border-white/20 text-white placeholder-white/50"
+                    />
+                    <Button 
+                      onClick={() => handleSearch(searchQuery)}
+                      data-testid="search-location-btn"
+                      className="bg-blue-600 hover:bg-blue-700"
+                    >
+                      <Search className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  {selectedLocation && (
+                    <Badge className="bg-green-500/20 text-green-400 border-green-500/30">
+                      <MapPin className="mr-1 h-3 w-3" />
+                      {selectedLocation.name || `${selectedLocation.lat.toFixed(2)}, ${selectedLocation.lng.toFixed(2)}`}
+                    </Badge>
+                  )}
+                  <p className="text-xs text-gray-400">
+                    Try: "New York", "Tokyo", "London" or coordinates like "40.7, -74.0"
+                  </p>
                 </div>
               </CardHeader>
               <CardContent className="p-0">
