@@ -63,10 +63,57 @@ const SimulationPage = () => {
     toast.info(`Location selected: ${location.name || 'Custom Location'}`);
   };
 
-  const handleSearch = (query) => {
+  const handleSearch = async (query) => {
+    if (!query.trim()) return;
+    
     setSearchQuery(query);
-    // In a real implementation, this would geocode the search query
-    toast.info(`Searching for: ${query}`);
+    
+    // Simple location database for common cities
+    const locationDB = {
+      'new york': { lat: 40.7128, lng: -74.0060, name: 'New York City, USA' },
+      'london': { lat: 51.5074, lng: -0.1278, name: 'London, UK' },
+      'tokyo': { lat: 35.6762, lng: 139.6503, name: 'Tokyo, Japan' },
+      'paris': { lat: 48.8566, lng: 2.3522, name: 'Paris, France' },
+      'sydney': { lat: -33.8688, lng: 151.2093, name: 'Sydney, Australia' },
+      'mumbai': { lat: 19.0760, lng: 72.8777, name: 'Mumbai, India' },
+      'moscow': { lat: 55.7558, lng: 37.6173, name: 'Moscow, Russia' },
+      'beijing': { lat: 39.9042, lng: 116.4074, name: 'Beijing, China' },
+      'dubai': { lat: 25.2048, lng: 55.2708, name: 'Dubai, UAE' },
+      'los angeles': { lat: 34.0522, lng: -118.2437, name: 'Los Angeles, USA' },
+      'berlin': { lat: 52.5200, lng: 13.4050, name: 'Berlin, Germany' },
+      'cairo': { lat: 30.0444, lng: 31.2357, name: 'Cairo, Egypt' },
+      'rio de janeiro': { lat: -22.9068, lng: -43.1729, name: 'Rio de Janeiro, Brazil' },
+      'cape town': { lat: -33.9249, lng: 18.4241, name: 'Cape Town, South Africa' }
+    };
+    
+    const searchKey = query.toLowerCase().trim();
+    const location = locationDB[searchKey];
+    
+    if (location) {
+      handleLocationSelect(location);
+      toast.success(`Found location: ${location.name}`);
+    } else {
+      // Try to parse coordinates
+      const coordMatch = query.match(/(-?\d+\.?\d*),\s*(-?\d+\.?\d*)/);
+      if (coordMatch) {
+        const lat = parseFloat(coordMatch[1]);
+        const lng = parseFloat(coordMatch[2]);
+        
+        if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+          const location = {
+            lat: lat,
+            lng: lng,
+            name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`
+          };
+          handleLocationSelect(location);
+          toast.success(`Location set to coordinates: ${location.name}`);
+        } else {
+          toast.error('Invalid coordinates. Latitude must be -90 to 90, longitude -180 to 180');
+        }
+      } else {
+        toast.error(`Location "${query}" not found. Try: New York, London, Tokyo, or coordinates like "40.7,-74.0"`);
+      }
+    }
   };
 
   const runSimulation = async () => {
