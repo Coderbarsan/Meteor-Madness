@@ -1,72 +1,76 @@
 import React, { useEffect, useRef, useState } from 'react';
-import mapboxgl from 'mapbox-gl';
-import 'mapbox-gl/dist/mapbox-gl.css';
 
-// Note: In a real deployment, you'd get a Mapbox token
-// For now, we'll use a fallback approach with OpenStreetMap
 const Map2D = ({ onLocationSelect, selectedLocation, simulationResults }) => {
   const mapContainer = useRef(null);
-  const map = useRef(null);
-  const marker = useRef(null);
-  const [lng, setLng] = useState(-70.9);
-  const [lat, setLat] = useState(42.35);
-  const [zoom, setZoom] = useState(2);
+  const canvasRef = useRef(null);
+  const [selectedMarker, setSelectedMarker] = useState(null);
+  const [lng, setLng] = useState(0);
+  const [lat, setLat] = useState(0);
+  const [zoom] = useState(1);
 
   useEffect(() => {
-    if (map.current) return; // initialize map only once
-
-    // Try to use Mapbox if token is available, otherwise fall back to OpenStreetMap
-    try {
-      map.current = new mapboxgl.Map({
-        container: mapContainer.current,
-        style: 'mapbox://styles/mapbox/dark-v10',
-        center: [lng, lat],
-        zoom: zoom,
-        accessToken: 'pk.eyJ1IjoibWFwYm94IiwiYSI6ImNpejY4NXVycTA2emYycXBndHRqcmZ3N3gifQ.rJcFIG214AriISLbB6B5aw' // Demo token
-      });
-
-      map.current.on('click', (e) => {
-        const { lng, lat } = e.lngLat;
-        
-        // Remove existing marker
-        if (marker.current) {
-          marker.current.remove();
-        }
-
-        // Add new marker
-        marker.current = new mapboxgl.Marker({
-          color: '#00d4ff',
-          scale: 1.2
-        })
-          .setLngLat([lng, lat])
-          .addTo(map.current);
-
-        // Call parent callback
-        onLocationSelect({
-          lat: lat,
-          lng: lng,
-          name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`
-        });
-      });
-
-      map.current.on('move', () => {
-        setLng(map.current.getCenter().lng.toFixed(4));
-        setLat(map.current.getCenter().lat.toFixed(4));
-        setZoom(map.current.getZoom().toFixed(2));
-      });
-
-    } catch (error) {
-      console.warn('Mapbox failed, falling back to simple map');
-      // Fallback implementation
-      createFallbackMap();
-    }
-
+    createInteractiveMap();
+    
     return () => {
-      if (map.current) {
-        map.current.remove();
-      }
+      // Cleanup if needed
     };
   }, []);
+
+  const createInteractiveMap = () => {
+    const container = mapContainer.current;
+    if (!container) return;
+
+    // Clear container
+    container.innerHTML = '';
+
+    // Create canvas
+    const canvas = document.createElement('canvas');
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.style.cursor = 'crosshair';
+    canvas.style.borderRadius = '16px';
+    
+    container.appendChild(canvas);
+    canvasRef.current = canvas;
+
+    // Set canvas size
+    const resizeCanvas = () => {
+      const rect = container.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      drawWorldMap();
+    };
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    // Handle clicks
+    canvas.addEventListener('click', (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      
+      // Convert screen coordinates to lat/lng
+      const lng = ((x / canvas.width) * 360) - 180;
+      const lat = 90 - ((y / canvas.height) * 180);
+
+      setSelectedMarker({ x, y });
+      setLng(lng);
+      setLat(lat);
+
+      // Draw the map with the new marker
+      drawWorldMap();
+
+      // Call parent callback
+      onLocationSelect({
+        lat: lat,
+        lng: lng,
+        name: `${lat.toFixed(2)}°, ${lng.toFixed(2)}°`
+      });
+    });
+
+    drawWorldMap();
+  };
 
   const createFallbackMap = () => {
     const container = mapContainer.current;
