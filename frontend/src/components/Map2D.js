@@ -145,19 +145,62 @@ const Map2D = ({ onLocationSelect, selectedLocation, simulationResults }) => {
     });
   };
 
-  const drawWorldMap = (ctx, width, height) => {
-    ctx.strokeStyle = '#00d4ff';
-    ctx.lineWidth = 2;
-    ctx.globalAlpha = 0.6;
+  const drawWorldMap = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    // Draw simplified world continents
+    const ctx = canvas.getContext('2d');
+    const width = canvas.width;
+    const height = canvas.height;
+
+    // Clear canvas
+    ctx.clearRect(0, 0, width, height);
+
+    // Create gradient background
+    const gradient = ctx.createLinearGradient(0, 0, 0, height);
+    gradient.addColorStop(0, '#0f3460');
+    gradient.addColorStop(0.5, '#1a1a2e');
+    gradient.addColorStop(1, '#16213e');
+    
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, width, height);
+
+    // Draw grid lines
+    ctx.strokeStyle = 'rgba(0, 212, 255, 0.2)';
+    ctx.lineWidth = 1;
+    
+    // Latitude lines
+    for (let i = 1; i < 6; i++) {
+      const y = (height / 6) * i;
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
+    
+    // Longitude lines
+    for (let i = 1; i < 8; i++) {
+      const x = (width / 8) * i;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, height);
+      ctx.stroke();
+    }
+
+    // Draw continents
+    ctx.strokeStyle = '#00d4ff';
+    ctx.fillStyle = 'rgba(0, 212, 255, 0.1)';
+    ctx.lineWidth = 2;
+
     // North America
     ctx.beginPath();
     ctx.moveTo(width * 0.15, height * 0.25);
     ctx.lineTo(width * 0.3, height * 0.2);
+    ctx.lineTo(width * 0.28, height * 0.35);
     ctx.lineTo(width * 0.25, height * 0.4);
     ctx.lineTo(width * 0.15, height * 0.45);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     // South America
@@ -167,6 +210,7 @@ const Map2D = ({ onLocationSelect, selectedLocation, simulationResults }) => {
     ctx.lineTo(width * 0.26, height * 0.7);
     ctx.lineTo(width * 0.22, height * 0.65);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     // Europe/Africa
@@ -176,6 +220,7 @@ const Map2D = ({ onLocationSelect, selectedLocation, simulationResults }) => {
     ctx.lineTo(width * 0.52, height * 0.7);
     ctx.lineTo(width * 0.45, height * 0.65);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     // Asia
@@ -185,6 +230,7 @@ const Map2D = ({ onLocationSelect, selectedLocation, simulationResults }) => {
     ctx.lineTo(width * 0.8, height * 0.5);
     ctx.lineTo(width * 0.55, height * 0.4);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
     // Australia
@@ -194,9 +240,47 @@ const Map2D = ({ onLocationSelect, selectedLocation, simulationResults }) => {
     ctx.lineTo(width * 0.82, height * 0.72);
     ctx.lineTo(width * 0.75, height * 0.7);
     ctx.closePath();
+    ctx.fill();
     ctx.stroke();
 
-    ctx.globalAlpha = 1;
+    // Draw selected marker
+    if (selectedMarker) {
+      // Marker glow
+      ctx.shadowBlur = 20;
+      ctx.shadowColor = '#ff0080';
+      
+      // Outer ring
+      ctx.strokeStyle = '#ff0080';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(selectedMarker.x, selectedMarker.y, 15, 0, 2 * Math.PI);
+      ctx.stroke();
+      
+      // Inner dot
+      ctx.fillStyle = '#00d4ff';
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#00d4ff';
+      ctx.beginPath();
+      ctx.arc(selectedMarker.x, selectedMarker.y, 8, 0, 2 * Math.PI);
+      ctx.fill();
+      
+      ctx.shadowBlur = 0;
+    }
+
+    // Draw impact radius if simulation results exist
+    if (simulationResults && selectedMarker) {
+      const radiusKm = simulationResults.results.damage_radius_km;
+      // Approximate radius in pixels (very rough conversion)
+      const radiusPixels = Math.min(100, radiusKm * 2);
+      
+      ctx.strokeStyle = 'rgba(255, 0, 128, 0.6)';
+      ctx.fillStyle = 'rgba(255, 0, 128, 0.2)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(selectedMarker.x, selectedMarker.y, radiusPixels, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.stroke();
+    }
   };
 
   useEffect(() => {
